@@ -36,7 +36,7 @@ data class PlatformSupport(
         val platforms = mutableListOf<String>()
 
         listOf(
-            "Android" to android,
+            "Android" to ArchitectureSupport(arm64 = android.arm64),
             "Windows" to windows,
             "Linux" to linux,
             "macOS" to mac,

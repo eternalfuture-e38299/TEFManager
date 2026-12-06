@@ -2,14 +2,13 @@ package eternal.future.tefmanager
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Process
 import android.util.Log
 import de.robv.android.xposed.IXposedHookLoadPackage
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
-import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
 
 /*******************************************************************************
  * TEFManager - TEFManagerHook
@@ -61,6 +60,13 @@ class MainHook : IXposedHookLoadPackage {
 
         if (!targetPackages.contains(lpparam.packageName)) {
             Log.d(TAG, "Skip application: ${lpparam.packageName}")
+            return
+        }
+
+        val arch = System.getProperty("os.arch", "")
+        if (!Process.is64Bit() ||
+            !(arch.equals("aarch64", ignoreCase = true) || arch.equals("arm64", ignoreCase = true))) {
+            Log.w(TAG, "TEFKernel requires an ARM64 process: $arch")
             return
         }
 
@@ -140,7 +146,7 @@ class MainHook : IXposedHookLoadPackage {
 
                         Log.i(TAG, "Application.onCreate: $packageName")
                         val files = File(context.getExternalFilesDir(null)?.parentFile?.parentFile, "eternal.future.tefmanager/files")
-                        val soFile = File(files, "tefkernel/libtefkernel.android.${detectCurrentProcessArchitecture()}.so")
+                        val soFile = File(files, "tefkernel/libtefkernel.android.arm64-v8a.so")
                         val target = File(context.dataDir, "libtefkernel.so")
 
                         val configFile = File(context.filesDir, "tefkernel_working_dir")
@@ -159,45 +165,5 @@ class MainHook : IXposedHookLoadPackage {
         } catch (e: Throwable) {
             Log.w(TAG, "Hook Application.onCreate Failed: ${e.message}")
         }
-    }
-
-    fun detectCurrentProcessArchitecture(): String {
-        var architecture = "arm64-v8a" // 默认值
-
-        try {
-            // 方法1: 读取当前进程的内存映射文件
-            val process = Runtime.getRuntime().exec("cat /proc/self/maps")
-            val reader = BufferedReader(InputStreamReader(process.inputStream))
-
-            var line: String?
-            while ((reader.readLine().also { line = it }) != null) {
-                if (line!!.contains("arm64-v8a")) {
-                    architecture = "arm64-v8a"
-                    break
-                }
-
-                if (line.contains("armeabi-v7a")) {
-                    architecture = "armeabi-v7a"
-                    break
-                }
-            }
-
-            reader.close()
-            process.waitFor()
-        } catch (_: Exception) {
-            // 方法2: 读取系统架构属性
-            val osArch = System.getProperty("os.arch", "unknown")
-            if (osArch != null) {
-                if (!osArch.contains("aarch64") && !osArch.contains("arm64")) {
-                    if (osArch.contains("arm")) {
-                        architecture = "armeabi-v7a"
-                    }
-                } else {
-                    architecture = "arm64-v8a"
-                }
-            }
-        }
-
-        return architecture
     }
 }

@@ -32,5 +32,5 @@ data class GameItem(
     val version: String = "",
     val versionCode : Int = 0,
     val hash: String = "",
-    val architecture: String = ""  // 例如: "arm64-v8a", "armeabi-v7a", "x86", "x86_64"
+    val architecture: String = ""  // 例如: "arm64-v8a", "x86", "x86_64"
 )

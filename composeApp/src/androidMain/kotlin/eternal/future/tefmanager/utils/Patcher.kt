@@ -94,6 +94,16 @@ object Patcher {
         try {
             progressCallback(PatchProgress.OPENING_APK, null)
             ZFile.openReadWrite(apkFile, ZFileOptions()).use { dstZFile ->
+                val hasNativeGame = dstZFile.entries().any {
+                    it.centralDirectoryHeader.name.endsWith("/libil2cpp.so")
+                }
+                if (hasNativeGame && dstZFile.get("lib/arm64-v8a/libil2cpp.so") == null) {
+                    val message = "TEFKernel requires an ARM64 game APK"
+                    AppLogger.e(message)
+                    progressCallback(PatchProgress.FAILED, message)
+                    return
+                }
+
                 progressCallback(PatchProgress.UNZIP_DEX, null)
                 val dexCount = getDexCount(dstZFile)
                 AppLogger.i("Current dex count: $dexCount")

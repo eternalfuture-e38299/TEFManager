@@ -40,12 +40,12 @@ TEFManager is the **official graphical management frontend** for the TEFKernel e
 
 | Platform       | Architecture              | Status         | Notes                              |
 |:---------------|:--------------------------|:---------------|:-----------------------------------|
-| **🤖 Android** | ARM64, ARM32, x86, x86_64 | ✅ Full support | Supports Root mode + External mode |
+| **🤖 Android** | ARM64 | ✅ Full support | Supports Root mode + External mode |
 | **🪟 Windows** | x64                       | ✅ Full support | Via JAR (Java 21)                  |
 | **🐧 Linux**   | x64                       | ✅ Full support | Via JAR (Java 21)                  |
 | **🍎 macOS**   | x64                       | ✅ Full support | Via JAR (Java 21)                  |
 
-> **Architecture note**: The Android platform supports four mainstream architectures (ARM64/ARM32/x86/x86_64), ensuring it can run on all kinds of Android devices.
+> **Architecture note**: The Android TEF kernel requires an ARM64 process.
 
 ### Supported Languages
 
@@ -331,7 +331,7 @@ package.zip
         }
     ],
     "support": {
-        "android": { "arm64": true, "arm": true },
+        "android": { "arm64": true },
         "windows": { "x64": true, "x86": true },
         "linux": { "x64": true },
         "mac": { "arm64": true, "x64": true },
@@ -360,7 +360,7 @@ package.zip
         }
     ],
     "support": {
-        "android": { "arm64": true, "arm": true },
+        "android": { "arm64": true },
         "windows": { "x64": true, "x86": true },
         "linux": { "x64": true, "x86": true },
         "mac": { "arm64": true, "x64": true }
@@ -401,7 +401,7 @@ package.zip
     ],
     "conflicts": ["com.example.conflicting_mod"],
     "support": {
-        "android": { "arm64": true, "arm": true },
+        "android": { "arm64": true },
         "windows": { "x64": true }
     }
 }
@@ -458,7 +458,7 @@ The `support` field is used to declare a component's platform compatibility:
 ```json
 {
     "support": {
-        "android": { "arm64": true, "arm": true },
+        "android": { "arm64": true },
         "windows": { "x64": true, "x86": true },
         "linux": { "x64": true, "x86": true },
         "mac": { "arm64": true, "x64": true },
@@ -471,7 +471,7 @@ The `support` field is used to declare a component's platform compatibility:
 
 | Platform | Architecture Fields | Description              |
 |:---------|:--------------------|:-------------------------|
-| Android  | `arm64`, `arm`      | ARM64 / ARM32            |
+| Android  | `arm64`             | ARM64                    |
 | Windows  | `x64`, `x86`        | 64-bit / 32-bit          |
 | Linux    | `x64`, `x86`        | 64-bit / 32-bit          |
 | macOS    | `arm64`, `x64`      | Apple Silicon / Intel    |

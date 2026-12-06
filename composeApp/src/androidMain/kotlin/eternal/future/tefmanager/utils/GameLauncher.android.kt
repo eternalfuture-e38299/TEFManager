@@ -24,7 +24,7 @@ actual object GameLauncher {
             if (BuildConfig.IS_INLINE_GAME) {
                 AppLogger.d("Starting inline game launch process")
 
-                val soFile = File(context.getExternalFilesDir(null), "tefkernel/libtefkernel.android.${Build.SUPPORTED_ABIS.first()}.so")
+                val soFile = File(context.getExternalFilesDir(null), "tefkernel/libtefkernel.android.arm64-v8a.so")
                 val target = File(context.dataDir, "libtefkernel.so")
 
                 val configFile = File(context.filesDir, "tefkernel_working_dir")
