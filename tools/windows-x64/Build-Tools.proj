@@ -1,0 +1,46 @@
+<Project DefaultTargets="Build">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Staging>$(MSBuildThisFileDirectory)obj/windows-x64-bundle</Staging>
+    <ArchiveStaging>$(MSBuildThisFileDirectory)obj/runtime-resources</ArchiveStaging>
+    <Resources>$(MSBuildThisFileDirectory)../../composeApp/src/jvmMain/resources</Resources>
+    <LoaderProject>$(MSBuildThisFileDirectory)../../../TEFKernel/tefloader/net/tefloader.csproj</LoaderProject>
+  </PropertyGroup>
+  <Target Name="Build">
+    <Error Condition="!Exists('$(FnaDll)')" Text="Set FnaDll to the supported local FNA.dll." />
+    <GetFileHash Files="$(FnaDll)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="FnaHash" />
+    </GetFileHash>
+    <Error Condition="'$(FnaHash)' != '2492E30A5A5C9ECA69CE22554D82E3848B469FAADCBE541EFBAABFA275DE1709'"
+           Text="FnaDll must be the tested FNA build accepted by TEFManager." />
+    <Error Condition="!Exists('$(KernelDll)')" Text="Set KernelDll to the Windows x64 TEFKernel DLL." />
+    <RemoveDir Directories="$(Staging);$(ArchiveStaging)" />
+    <Unzip SourceFiles="$(Resources)/tefloader.zip" DestinationFolder="$(ArchiveStaging)/loader" />
+    <Unzip SourceFiles="$(Resources)/tefkernel.zip" DestinationFolder="$(ArchiveStaging)/kernel" />
+    <RemoveDir Directories="$(ArchiveStaging)/loader/net10.0-windows/" />
+    <Exec Command="dotnet publish &quot;$(LoaderProject)&quot; -c $(Configuration) -f net10.0-windows -p:BuildWindowsX64=true -o &quot;$(ArchiveStaging)/loader/net10.0-windows&quot;" />
+    <Exec Command="dotnet publish &quot;$(MSBuildThisFileDirectory)patcher/PatchTerraria.csproj&quot; -c $(Configuration) -o &quot;$(Staging)/patcher&quot;" />
+    <Exec Command="dotnet build &quot;$(MSBuildThisFileDirectory)adapter/SdlWindowCompat.csproj&quot; -c $(Configuration) -p:FnaDll=&quot;$(FnaDll)&quot;" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)adapter/bin/$(Configuration)/net8.0/SdlWindowCompat.dll"
+          DestinationFolder="$(Staging)" />
+    <Copy SourceFiles="$(KernelDll)" DestinationFiles="$(ArchiveStaging)/kernel/libtefkernel.windows.x86_64.dll" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="RecordDependencies"
+             Properties="RuntimeDir=$(Staging)/patcher;FirstParty=PatchTerraria.dll" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="RecordDependencies"
+             Properties="RuntimeDir=$(ArchiveStaging)/loader/net10.0-windows;FirstParty=tefloader.dll" />
+    <ZipDirectory SourceDirectory="$(Staging)" DestinationFile="$(Resources)/windows-x64-tools.zip" Overwrite="true" />
+    <ZipDirectory SourceDirectory="$(ArchiveStaging)/loader" DestinationFile="$(Resources)/tefloader.zip" Overwrite="true" />
+    <ZipDirectory SourceDirectory="$(ArchiveStaging)/kernel" DestinationFile="$(Resources)/tefkernel.zip" Overwrite="true" />
+  </Target>
+  <Target Name="RecordDependencies">
+    <ItemGroup>
+      <ThirdPartyDll Include="$(RuntimeDir)/*.dll" Exclude="$(RuntimeDir)/$(FirstParty)" />
+    </ItemGroup>
+    <GetFileHash Files="@(ThirdPartyDll)" Algorithm="SHA256">
+      <Output TaskParameter="Items" ItemName="HashedThirdPartyDll" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(RuntimeDir)/nuget-dlls.sha256"
+                      Lines="@(HashedThirdPartyDll->'%(FileHash) %(Filename)%(Extension)')" Overwrite="true" />
+    <Delete Files="@(ThirdPartyDll)" />
+  </Target>
+</Project>
