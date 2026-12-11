@@ -15,6 +15,11 @@ actual object GameLauncher {
             return
         }
 
+        // 首次启动前引导关闭电池优化，返回后会重新进入 launch 继续启动
+        if (!Platform.isAndroidModuleActive && promptBatteryOptimizationIfNeeded { launch(item, isServerMode) }) {
+            return
+        }
+
         AppLogger.d("Attempting to launch game: ${item.apkPackName} version ${item.version}")
 
         try {
@@ -52,32 +57,11 @@ actual object GameLauncher {
 */
 
             if (!Platform.isAndroidModuleActive) {
-                AppLogger.d("Android module is not active, starting FileProviderForegroundService")
+                AppLogger.d("Android module is not active, ensuring FileProviderForegroundService is running")
 
-                // First stop the service if it's running
-                try {
-                    val stopIntent = Intent(context, FileProviderForegroundService::class.java)
-                    context.stopService(stopIntent)
-                    AppLogger.d("Successfully sent stop request to FileProviderForegroundService")
-                } catch (e: Exception) {
-                    AppLogger.w("Failed to stop FileProviderForegroundService: ${e.message}")
-                    e.printStackTrace()
-                    // Continue execution even if stop fails
-                }
-
-                // Delay to ensure service stops completely
-                AppLogger.d("Waiting 200ms for service to stop completely")
-                Thread.sleep(200)
-
-                // Start the service
-                val startIntent = Intent(context, FileProviderForegroundService::class.java)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    AppLogger.d("Android version >= Oreo (API 26), using startForegroundService")
-                    context.startForegroundService(startIntent)
-                } else {
-                    AppLogger.d("Android version < Oreo, using startService")
-                    context.startService(startIntent)
-                }
+                // provider 与进程同生共死，服务本身只需保证自己存在；
+                // 不再先 stop 再 start（那只会白等 200ms，还把主线程堵住）
+                FileProviderForegroundService.start(context)
                 AppLogger.d("FileProviderForegroundService started successfully")
             } else {
                 if (!PermissionManager.hasRootPermission()) {
@@ -141,5 +125,23 @@ actual object GameLauncher {
             AppLogger.e("Unexpected error occurred while launching game: ${item.apkPackName}. " +
                     "Error type: ${e.javaClass.simpleName}, Message: ${e.message}", e)
         }
+    }
+
+    /**
+     * 开启电池优化后，系统更容易在后台把管理器回收（Pixel 的"自适应电池"同样如此）。
+     * 只在首次启动时询问一次，之后用户可以从设置的"高级"页重新进入。
+     *
+     * @return true 表示已弹出引导并中断了本次启动，用户返回后会重新调用 [continueLaunch]
+     */
+    private fun promptBatteryOptimizationIfNeeded(continueLaunch: () -> Unit): Boolean {
+        val activity = MainActivity.context as? MainActivity ?: return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
+        if (activity.isIgnoringBatteryOptimizations()) return false
+        if (FileProviderForegroundService.wasBatteryPrompted(activity)) return false
+
+        AppLogger.d("Battery optimization is enabled, asking user to whitelist TEFManager")
+        FileProviderForegroundService.markBatteryPrompted(activity)
+        activity.requestBatteryOptimizationExemption(continueLaunch)
+        return true
     }
 }

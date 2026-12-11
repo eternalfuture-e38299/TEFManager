@@ -121,4 +121,8 @@ actual object Platform {
         get() = "${Locale.getDefault().language}-${Locale.getDefault().country}"
 
     actual var isAndroidModuleActive: Boolean = false
+
+    actual fun isIgnoringBatteryOptimizations(): Boolean = true
+
+    actual fun requestIgnoreBatteryOptimizations() {}
 }

@@ -15,12 +15,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoDelete
+import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -140,6 +142,35 @@ fun AdvancedSettings() {
                     )
                 }
             )
+        }
+
+        if (Platform.isAndroid) {
+            Spacer(modifier = Modifier.height(8.dp))
+            SettingsGroup {
+                SettingItem(
+                    icon = Icons.Rounded.BatteryAlert,
+                    title = Strings.settings.advanced.batteryOptimization,
+                    description = if (Platform.isIgnoringBatteryOptimizations())
+                        Strings.settings.advanced.batteryOptimizationGranted
+                    else
+                        Strings.settings.advanced.batteryOptimizationDec,
+                    showDivider = false,
+                    trailingContent = {
+                        OutlinedButton(
+                            onClick = { Platform.requestIgnoreBatteryOptimizations() },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                        ) {
+                            Text(
+                                text = Strings.settings.advanced.batteryOptimizationRequest,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                )
+            }
         }
 
         if (ConfigurationState.autoCleanLogs) {

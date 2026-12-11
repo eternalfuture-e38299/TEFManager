@@ -4,4 +4,8 @@
     <string name="file_service_channel_desc">Поддерживает работу файловой службы</string>
     <string name="file_service_notification_title">Файловая служба работает</string>
     <string name="file_service_notification_text">Поддерживает доступность файлового ContentProvider</string>
+    <string name="file_service_notification_text_wakelock">Поддерживает доступность файлового ContentProvider (удерживается wake lock)</string>
+    <string name="file_service_action_wake_lock">Не спать</string>
+    <string name="file_service_action_wake_unlock">Снять wake lock</string>
+    <string name="file_service_action_stop">Остановить</string>
 </resources>

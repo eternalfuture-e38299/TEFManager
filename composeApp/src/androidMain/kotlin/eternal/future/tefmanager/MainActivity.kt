@@ -2,12 +2,19 @@ package eternal.future.tefmanager
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,6 +69,49 @@ class MainActivity : ComponentActivity() {
         var context: Activity? = null
         val showNeedRootDialog = mutableStateOf(false)
     }
+
+    /** 请求忽略电池优化后要接着做的事（例如继续启动游戏） */
+    private var batteryOptimizationCallback: (() -> Unit)? = null
+
+    private val batteryOptimizationLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val callback = batteryOptimizationCallback
+            batteryOptimizationCallback = null
+            callback?.invoke()
+        }
+
+    /**
+     * 引导用户关闭电池优化，无论用户是否同意，返回后都会继续执行 [onDone]。
+     * 必须由前台界面触发（后台启动设置页在 Android 10+ 会被拦）。
+     */
+    fun requestBatteryOptimizationExemption(onDone: () -> Unit) {
+        if (isIgnoringBatteryOptimizations()) {
+            onDone()
+            return
+        }
+        batteryOptimizationCallback = onDone
+        try {
+            batteryOptimizationLauncher.launch(buildBatteryOptimizationIntent())
+        } catch (e: Exception) {
+            AppLogger.w("Failed to open battery optimization settings: ${e.message}")
+            batteryOptimizationCallback = null
+            // 部分 ROM 没有这个入口，退回到电池优化列表
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+            }
+            onDone()
+        }
+    }
+
+    fun isIgnoringBatteryOptimizations(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    private fun buildBatteryOptimizationIntent(): Intent =
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
 
     val networkService = NetworkService()
 

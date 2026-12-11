@@ -1,7 +1,9 @@
 package eternal.future.tefmanager
 
 import android.os.Build
+import android.content.Context
 import android.os.Environment
+import android.os.PowerManager
 import co.touchlab.kermit.Logger
 import okio.Path
 import okio.Path.Companion.toPath
@@ -68,4 +70,16 @@ actual object Platform {
 
     actual val systemLocale: String
         get() = "${Locale.getDefault().language}-${Locale.getDefault().country}"
+
+    actual fun isIgnoringBatteryOptimizations(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        val context = MainActivity.context ?: return true
+        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        return pm.isIgnoringBatteryOptimizations(context.packageName)
+    }
+
+    actual fun requestIgnoreBatteryOptimizations() {
+        val activity = MainActivity.context as? MainActivity ?: return
+        activity.requestBatteryOptimizationExemption {}
+    }
 }
