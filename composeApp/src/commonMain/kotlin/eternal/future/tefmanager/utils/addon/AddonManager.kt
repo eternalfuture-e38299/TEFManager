@@ -106,10 +106,7 @@ object AddonManager {
      * 当前平台需要的内核文件列表
      */
     private fun currentPlatformKernelFiles(): List<String> = when {
-        Platform.isAndroid -> listOf(
-            "libtefkernel.android.arm64-v8a.so",
-            "libtefkernel.android.armeabi-v7a.so"
-        )
+        Platform.isAndroid -> listOf("libtefkernel.android.arm64-v8a.so")
         Platform.isWindows -> listOf(
             "libtefkernel.windows.x86_64.dll",
             "libtefkernel.windows.x86.dll"

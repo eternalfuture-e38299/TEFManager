@@ -40,12 +40,12 @@ TEFManager 是 TEFKernel 生态系统的**官方图形化管理前端**，它：
 
 | 平台             | 架构                        | 状态     | 说明                |
 |:---------------|:--------------------------|:-------|:------------------|
-| **🤖 Android** | ARM64, ARM32, x86, x86_64 | ✅ 完整支持 | 支持 Root 模式 + 外部模式 |
+| **🤖 Android** | ARM64 | ✅ 完整支持 | 支持 Root 模式 + 外部模式 |
 | **🪟 Windows** | x64                       | ✅ 完整支持 | 通过 JAR(Java21)    |
 | **🐧 Linux**   | x64                       | ✅ 完整支持 | 通过 JAR(Java21)    |
 | **🍎 macOS**   | x64                       | ✅ 完整支持 | 通过 JAR(Java21)    |
 
-> **架构说明**：Android 平台支持四种主流架构（ARM64/ARM32/x86/x86_64），确保在各类 Android 设备上均可运行。
+> **架构说明**：Android 版 TEF 内核仅支持 ARM64 进程。
 
 ### 支持语言
 
@@ -218,31 +218,6 @@ java -version
 
 ---
 
-## 🖥️ 无头模式（服务器 / SSH）
-
-如果只需要在服务器上开 TEF 专用服、通过 SSH 管理 Mod，不需要图形界面，
-可以使用仓库里的 `headless/tefm.py`（纯 Python 3 标准库，零依赖）：
-
-```bash
-chmod +x headless/tefm.py && sudo ln -s "$PWD/headless/tefm.py" /usr/local/bin/tefm
-
-tefm init --game /srv/terraria
-tefm kernel install tefkernel.zip
-tefm loader install tefloader.zip
-tefm patch
-tefm addon install LuaLoader.zip VeinMiner.zip
-tefm doctor
-tefm run --server --world /srv/terraria/Worlds/MyWorld.wld
-```
-
-它读写与桌面版完全相同的磁盘格式（`modloader/pkg`、`mods/<loader>/mod|private`、
-`enables.txt`、`tefkernel/` 等），同一个工作目录可以在两边交替使用。
-还支持 `tefm config get/set`、`tefm logs -f` 和 `tefm service`（生成 systemd 单元）。
-
-详见 **[headless/README.md](headless/README.md)**。
-
----
-
 ## 包类型对比
 
 | 类型            | 目录位置                    | 文件后缀      | 管理者                | 用途       |
@@ -356,7 +331,7 @@ package.zip
         }
     ],
     "support": {
-        "android": { "arm64": true, "arm": true },
+        "android": { "arm64": true },
         "windows": { "x64": true, "x86": true },
         "linux": { "x64": true },
         "mac": { "arm64": true, "x64": true },
@@ -385,7 +360,7 @@ package.zip
         }
     ],
     "support": {
-        "android": { "arm64": true, "arm": true },
+        "android": { "arm64": true },
         "windows": { "x64": true, "x86": true },
         "linux": { "x64": true, "x86": true },
         "mac": { "arm64": true, "x64": true }
@@ -426,7 +401,7 @@ package.zip
     ],
     "conflicts": ["com.example.conflicting_mod"],
     "support": {
-        "android": { "arm64": true, "arm": true },
+        "android": { "arm64": true },
         "windows": { "x64": true }
     }
 }
@@ -483,7 +458,7 @@ package.zip
 ```json
 {
     "support": {
-        "android": { "arm64": true, "arm": true },
+        "android": { "arm64": true },
         "windows": { "x64": true, "x86": true },
         "linux": { "x64": true, "x86": true },
         "mac": { "arm64": true, "x64": true },
@@ -496,7 +471,7 @@ package.zip
 
 | 平台      | 架构字段           | 说明                    |
 |:--------|:---------------|:----------------------|
-| Android | `arm64`, `arm` | ARM64 / ARM32         |
+| Android | `arm64`        | ARM64                 |
 | Windows | `x64`, `x86`   | 64位 / 32位             |
 | Linux   | `x64`, `x86`   | 64位 / 32位             |
 | macOS   | `arm64`, `x64` | Apple Silicon / Intel |

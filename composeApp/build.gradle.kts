@@ -180,10 +180,8 @@ androidApp.apply {
         versionCode = AppConfig.VERSION_CODE
         versionName = AppConfig.VERSION_NAME
 
-        if (AppConfig.IS_INLINE_GAME) {
-            ndk {
-                abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a"))
-            }
+        ndk {
+            abiFilters.add("arm64-v8a")
         }
     }
 

@@ -4,4 +4,8 @@
     <string name="file_service_channel_desc">保持文件服务运行</string>
     <string name="file_service_notification_title">文件服务运行中</string>
     <string name="file_service_notification_text">保持文件ContentProvider可用</string>
+    <string name="file_service_notification_text_wakelock">保持文件ContentProvider可用（已持有唤醒锁）</string>
+    <string name="file_service_action_wake_lock">保持唤醒</string>
+    <string name="file_service_action_wake_unlock">释放唤醒</string>
+    <string name="file_service_action_stop">停止服务</string>
 </resources>

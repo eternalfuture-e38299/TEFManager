@@ -6,7 +6,6 @@ import okio.Path.Companion.toPath
 import java.io.File
 
 actual object GameLauncher {
-
     actual fun launch(item: GameItem?, isServerMode: Boolean) {
         if (item == null) {
             AppLogger.e("GameItem is null")
@@ -15,6 +14,11 @@ actual object GameLauncher {
 
         val gameExecutable = File(item.filePath)
         val gameDir = gameExecutable.parentFile
+        val isWindowsX64Copy = Platform.isWindows && gameExecutable.name == WindowsX64Patcher.GAME_NAME
+        if (isWindowsX64Copy && isServerMode) {
+            AppLogger.e("The Windows x64 compatibility copy supports the client only.")
+            return
+        }
         if (!gameExecutable.isFile || gameDir == null || !gameDir.isDirectory) {
             AppLogger.e("Game executable does not exist: ${item.filePath}")
             return
@@ -26,7 +30,12 @@ actual object GameLauncher {
             return
         }
 
-        val kernelLibrary = resolveKernelLibrary(item.architecture)
+        val kernelLibrary = if (isWindowsX64Copy) {
+            File(gameDir, WindowsX64Patcher.KERNEL_NAME).takeIf { it.isFile }
+                ?: resolveKernelLibrary(item.architecture)
+        } else {
+            resolveKernelLibrary(item.architecture)
+        }
         if (kernelLibrary == null) {
             AppLogger.e(
                 "TefKernel library not found for architecture '${item.architecture}' in ${Platform.getData("tefkernel")}"
@@ -50,11 +59,14 @@ actual object GameLauncher {
 
         if (isServerMode)
             command.add("-server")
+        if (isWindowsX64Copy)
+            command.addAll(listOf("-savedirectory", File(gameDir, WindowsX64Patcher.SAVE_DIRECTORY).absolutePath))
 
         AppLogger.i("Launching: ${command.joinToString(" ")}")
 
         try {
             ProcessBuilder(command)
+                .apply { if (isWindowsX64Copy) environment()["SDL_IME_SHOW_UI"] = "1" }
                 // tefloader 默认在当前目录查找 Terraria.exe / Content 等资源，
                 // 因此必须把子进程工作目录设置为游戏目录，而不是 TEFManager 的启动目录。
                 .directory(gameDir)
@@ -90,6 +102,10 @@ actual object GameLauncher {
         knownNames.forEach { name ->
             val candidate = File(gameDir, name)
             if (candidate.isFile) return candidate
+        }
+
+        if (Platform.isWindows && File(item.filePath).name == WindowsX64Patcher.GAME_NAME) {
+            return null
         }
 
         return try {

@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,10 +47,13 @@ import eternal.future.tefmanager.strings.StringsResource.Strings
 import eternal.future.tefmanager.utils.AppLogger
 import eternal.future.tefmanager.utils.GamePatcher
 import eternal.future.tefmanager.utils.TrParser
+import eternal.future.tefmanager.utils.WindowsX64Patcher
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.path
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import java.io.File
@@ -86,18 +90,27 @@ actual object AddGameDialog {
         var errorMessage by remember { mutableStateOf<String?>(null) }
         var isProcessing by remember { mutableStateOf(false) }
 
+        var patchWindowsX64 by remember { mutableStateOf(false) }
+        var fnaPath by remember { mutableStateOf("") }
+        val scope = rememberCoroutineScope()
         val scrollState = rememberScrollState()
 
         // 文件选择器
         val gameFilePicker = rememberFilePickerLauncher(
-            type = FileKitType.File("*.dll | *.exe"),
+            type = FileKitType.File("dll", "exe"),
             onResult = { file -> file?.let { gameFilePath = it.path } }
         )
 
         val tefLoaderPicker = rememberFilePickerLauncher(
-            type = FileKitType.File("*.dll | *.zip"),
+            type = FileKitType.File("dll", "zip"),
             onResult = { file -> file?.let { tefLoaderPath = it.path } }
         )
+
+        val fnaPicker = rememberFilePickerLauncher(
+            type = FileKitType.File("dll"),
+            onResult = { file -> file?.let { fnaPath = it.path } }
+        )
+
 
         // 自动检测版本
         LaunchedEffect(gameFilePath) {
@@ -157,75 +170,102 @@ actual object AddGameDialog {
                         isError = gameFilePath.isNotBlank() && !File(gameFilePath).exists()
                     )
 
-                    // TEFLoader 切换
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    ) {
-                        Checkbox(
-                            checked = useCustomTefLoader,
-                            onCheckedChange = { useCustomTefLoader = it }
-                        )
-                        Text(
-                            text = Strings.home.add.useCustomTefLoader,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
+                    if (Platform.isWindows && Platform.getArchitecture() == "x86_64") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = patchWindowsX64,
+                                enabled = !isProcessing,
+                                onCheckedChange = { patchWindowsX64 = it }
+                            )
+                            Text(Strings.home.add.patchWindowsX64)
+                        }
                     }
-
-                    // 自定义TEFLoader路径
-                    AnimatedVisibility(visible = useCustomTefLoader) {
+                    if (patchWindowsX64) {
                         OutlinedTextField(
-                            value = tefLoaderPath,
-                            onValueChange = { tefLoaderPath = it },
-                            placeholder = { Text(Strings.home.add.tefLoaderPath) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 8.dp, bottom = 12.dp),
+                            value = fnaPath,
+                            onValueChange = { fnaPath = it },
+                            label = { Text(Strings.home.add.x64FnaPath) },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isProcessing,
                             singleLine = true,
                             trailingIcon = {
-                                IconButton(onClick = { tefLoaderPicker.launch() }) {
+                                IconButton(onClick = { fnaPicker.launch() }, enabled = !isProcessing) {
                                     Icon(Icons.Default.FolderOpen, contentDescription = null)
                                 }
-                            },
-                            isError = tefLoaderPath.isNotBlank() && !File(tefLoaderPath).exists()
+                            }
                         )
-                    }
-
-                    // 版本号
-                    OutlinedTextField(
-                        value = gameVersion,
-                        onValueChange = { gameVersion = it },
-                        placeholder = { Text(Strings.home.add.version) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        singleLine = true,
-                        leadingIcon = {
-                            Icon(Icons.Default.Info, contentDescription = null)
-                        }
-                    )
-
-                    // 架构选择
-                    Text(
-                        text = Strings.home.add.architecture,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
-                        ArchitectureType.entries.forEach { arch ->
-                            FilterChip(
-                                selected = architecture == arch,
-                                onClick = { architecture = arch },
-                                label = { Text(arch.displayName) },
-                                modifier = Modifier.weight(1f).padding(4.dp)
+                    } else {
+                        // TEFLoader 切换
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        ) {
+                            Checkbox(
+                                checked = useCustomTefLoader,
+                                onCheckedChange = { useCustomTefLoader = it }
+                            )
+                            Text(
+                                text = Strings.home.add.useCustomTefLoader,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(start = 8.dp)
                             )
                         }
+
+                        // 自定义TEFLoader路径
+                        AnimatedVisibility(visible = useCustomTefLoader) {
+                            OutlinedTextField(
+                                value = tefLoaderPath,
+                                onValueChange = { tefLoaderPath = it },
+                                placeholder = { Text(Strings.home.add.tefLoaderPath) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp, bottom = 12.dp),
+                                singleLine = true,
+                                trailingIcon = {
+                                    IconButton(onClick = { tefLoaderPicker.launch() }) {
+                                        Icon(Icons.Default.FolderOpen, contentDescription = null)
+                                    }
+                                },
+                                isError = tefLoaderPath.isNotBlank() && !File(tefLoaderPath).exists()
+                            )
+                        }
+
+                        // 版本号
+                        OutlinedTextField(
+                            value = gameVersion,
+                            onValueChange = { gameVersion = it },
+                            placeholder = { Text(Strings.home.add.version) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            singleLine = true,
+                            leadingIcon = {
+                                Icon(Icons.Default.Info, contentDescription = null)
+                            }
+                        )
+
+                        // 架构选择
+                        Text(
+                            text = Strings.home.add.architecture,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            ArchitectureType.entries.forEach { arch ->
+                                FilterChip(
+                                    selected = architecture == arch,
+                                    onClick = { architecture = arch },
+                                    label = { Text(arch.displayName) },
+                                    modifier = Modifier.weight(1f).padding(4.dp)
+                                )
+                            }
+                        }
+
                     }
 
                     // 错误信息
@@ -282,7 +322,7 @@ actual object AddGameDialog {
                                     return@Button
                                 }
 
-                                if (useCustomTefLoader) {
+                                if (!patchWindowsX64 && useCustomTefLoader) {
                                     val tefFile = File(tefLoaderPath)
                                     if (!tefFile.exists() || !tefFile.isFile) {
                                         errorMessage = Strings.home.add.error.invalidTefLoader
@@ -293,43 +333,56 @@ actual object AddGameDialog {
                                 isProcessing = true
                                 errorMessage = null
 
-                                try {
-                                    val versionCode = convertVersionToCode(gameVersion)
-
-                                    // 执行补丁并获取生成的加载器路径
-                                    val binaryPath = GamePatcher.patchViaDotNetGrafting(
-                                            gameFilePath.toPath(),
-                                            tefLoaderPath,
-                                            architecture.toString().lowercase()
-                                        )?.toString()
-
-                                    if (binaryPath.isNullOrBlank() || !File(binaryPath).isFile) {
-                                        errorMessage = Strings.home.add.error.invalidTefLoader
+                                val useX64 = patchWindowsX64
+                                val enteredVersion = gameVersion
+                                val selectedArchitecture = if (useX64) ArchitectureType.X86_64 else architecture
+                                val customLoader = if (useCustomTefLoader) tefLoaderPath else ""
+                                val fna = fnaPath.takeIf { it.isNotBlank() }?.let { File(it) }
+                                scope.launch {
+                                    try {
+                                        val gameItem = withContext(Dispatchers.IO) {
+                                            val game = if (useX64) {
+                                                WindowsX64Patcher.prepare(gameFile, fna)
+                                            } else {
+                                                gameFile
+                                            }
+                                            val loader = if (useX64) {
+                                                game.resolveSibling(WindowsX64Patcher.LOADER_NAME)
+                                            } else {
+                                                GamePatcher.patchViaDotNetGrafting(
+                                                    game.path.toPath(), customLoader, selectedArchitecture.displayName
+                                                )?.let { File(it.toString()) }
+                                            }
+                                            check(loader != null && loader.isFile) { Strings.home.add.error.invalidTefLoader }
+                                            val selectedVersion = if (useX64) WindowsX64Patcher.readVersion(game) else enteredVersion
+                                            GameItem(
+                                                apkPackName = "",
+                                                filePath = game.absolutePath,
+                                                tefloaderPath = loader.absolutePath,
+                                                version = selectedVersion,
+                                                versionCode = convertVersionToCode(selectedVersion),
+                                                architecture = selectedArchitecture.toString(),
+                                                hash = calculateFileHash(game)
+                                            )
+                                        }
+                                        onResult(gameItem)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        errorMessage = Strings.error.title(e.message ?: Strings.error.unknown)
+                                    } finally {
                                         isProcessing = false
-                                        return@Button
                                     }
-
-                                    val gameItem = GameItem(
-                                        apkPackName = "",
-                                        filePath = gameFilePath,
-                                        tefloaderPath = binaryPath,  // 保存生成的二进制路径
-                                        version = gameVersion,
-                                        versionCode = versionCode,
-                                        architecture = architecture.toString(),
-                                        hash = calculateFileHash(gameFile)
-                                    )
-
-                                    onResult(gameItem)
-                                } catch (e: Exception) {
-                                    errorMessage = Strings.error.title(e.message ?: Strings.error.unknown)
-                                    isProcessing = false
                                 }
                             },
                             enabled = !isProcessing &&
                                     gameFilePath.isNotBlank() &&
                                     File(gameFilePath).exists() &&
-                                    (!useCustomTefLoader ||
-                                            (tefLoaderPath.isNotBlank() && File(tefLoaderPath).exists()))
+                                    if (patchWindowsX64) {
+                                        fnaPath.isBlank() || File(fnaPath).isFile
+                                    } else {
+                                        !useCustomTefLoader || File(tefLoaderPath).isFile
+                                    }
                         ) {
                             if (isProcessing) {
                                 CircularProgressIndicator(

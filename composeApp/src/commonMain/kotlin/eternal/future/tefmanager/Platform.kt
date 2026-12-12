@@ -30,4 +30,10 @@ expect object Platform {
     fun getDirectory(type: String?): Path
     fun getData(type: String?): Path
     fun getArchitecture() : String
+
+    /** 是否已忽略电池优化；桌面端没有这个概念，恒为 true */
+    fun isIgnoringBatteryOptimizations(): Boolean
+
+    /** 引导用户关闭电池优化（仅 Android 有效） */
+    fun requestIgnoreBatteryOptimizations()
 }

@@ -1,7 +1,9 @@
 package eternal.future.tefmanager
 
 import android.os.Build
+import android.content.Context
 import android.os.Environment
+import android.os.PowerManager
 import co.touchlab.kermit.Logger
 import okio.Path
 import okio.Path.Companion.toPath
@@ -54,26 +56,8 @@ actual object Platform {
     actual val dynamicColor: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 
-    actual fun getArchitecture(): String {
-        return try {
-            val abis = Build.SUPPORTED_ABIS
-            val arch = abis[0]
-            if (abis.isNotEmpty()) {
-                when {
-                    arch.contains("x86_64") || arch.contains("amd64") -> "x86_64"
-                    arch.contains("x86") || arch.contains("i386") || arch.contains("i686") -> "x86"
-                    arch.contains("aarch64") || arch.contains("arm64") -> "arm64"
-                    arch.contains("arm") -> "arm"
-                    else -> "unknown"
-                }
-            } else {
-                "unknown"
-            }
-        } catch (e: Exception) {
-            Logger.e("Failed to detect Android architecture", e)
-            "unknown"
-        }
-    }
+    actual fun getArchitecture(): String =
+        if ("arm64-v8a" in Build.SUPPORTED_ABIS) "arm64" else "unknown"
 
     actual val dynamicLibrarySuffix: String = ".so"
     actual fun getDynamicLibraryName(baseName: String): String = "lib${baseName}.so"
@@ -86,4 +70,16 @@ actual object Platform {
 
     actual val systemLocale: String
         get() = "${Locale.getDefault().language}-${Locale.getDefault().country}"
+
+    actual fun isIgnoringBatteryOptimizations(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        val context = MainActivity.context ?: return true
+        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        return pm.isIgnoringBatteryOptimizations(context.packageName)
+    }
+
+    actual fun requestIgnoreBatteryOptimizations() {
+        val activity = MainActivity.context as? MainActivity ?: return
+        activity.requestBatteryOptimizationExemption {}
+    }
 }
