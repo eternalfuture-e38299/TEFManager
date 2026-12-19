@@ -12,14 +12,14 @@ plugins {
 }
 
 object AppConfig {
-    const val VERSION_NAME : String = "2.1.0"
-    const val VERSION_CODE : Int = 2026110100
-    const val KERNEL_VERSION = "1.4.0"
-    const val TEFLOADER_VERSION = "1.4.0"
+    const val VERSION_NAME : String = "2.1.1"
+    const val VERSION_CODE : Int = 2026121900
+    const val KERNEL_VERSION = "1.5.0"
+    const val TEFLOADER_VERSION = "1.5.0"
     val MODULE_VERSIONS = mapOf(
         "LanguagePackExtension" to "1.0.2",
         "TexturePackExtension" to "2.0.6",
-        "FontPackExtension" to "1.0.1",
+        "FontPackExtension" to "1.0.2",
         "AudioPackExtension" to "2.0.0"
     )
     const val IS_INLINE_GAME = false
